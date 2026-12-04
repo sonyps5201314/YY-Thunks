@@ -1590,11 +1590,12 @@ namespace YY::Thunks
 #if (YY_Thunks_Target < __WindowsNT6_2)
 
     // * 6.2开始，_puNumberOfBytesWritten与_pOverlapped可以同时为NULL
-    __DEFINE_THUNK(
+    __DEFINE_THUNK__WITH_ALTER_API_PREFIX(
     kernel32,
     20,
     BOOL,
     WINAPI,
+    K32_,
     WriteFile,
         _In_ HANDLE _hFile,
         _In_reads_bytes_opt_(_uNumberOfBytesToWrite) LPCVOID _pBuffer,
@@ -1623,11 +1624,12 @@ namespace YY::Thunks
 #if (YY_Thunks_Target < __WindowsNT6_2)
 
     // * 6.2开始，_puNumberOfBytesRead与_pOverlapped可以同时为NULL
-    __DEFINE_THUNK(
+    __DEFINE_THUNK__WITH_ALTER_API_PREFIX(
     kernel32,
     20,
     BOOL,
     WINAPI,
+    K32_,
     ReadFile,
         _In_ HANDLE _hFile,
         _Out_writes_bytes_to_opt_(_uNumberOfBytesToRead, *_puNumberOfBytesRead) __out_data_source(FILE) LPVOID _pBuffer,
@@ -1763,11 +1765,12 @@ namespace YY::Thunks
 
     //Minimum supported client  Windows XP [desktop apps | UWP apps]
     //Minimum supported server  Windows Server 2003 [desktop apps | UWP apps]
-    __DEFINE_THUNK(
+    __DEFINE_THUNK__WITH_ALTER_API_PREFIX(
     kernel32,
     28,
     HANDLE,
     WINAPI,
+    K32_,
     CreateFileW,
         _In_ LPCWSTR _szFileName,
         _In_ DWORD _uDesiredAccess,
@@ -1810,11 +1813,12 @@ namespace YY::Thunks
 
     //Minimum supported client  Windows XP [desktop apps | UWP apps]
     //Minimum supported server  Windows Server 2003 [desktop apps | UWP apps]
-    __DEFINE_THUNK(
+    __DEFINE_THUNK__WITH_ALTER_API_PREFIX(
     kernel32,
     28,
     HANDLE,
     WINAPI,
+    K32_,
     CreateFileA,
         _In_ LPCSTR _szFileName,
         _In_ DWORD _uDesiredAccess,

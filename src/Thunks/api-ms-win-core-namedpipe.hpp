@@ -622,11 +622,12 @@ GetNamedPipeServerProcessId,
 
 // 最低受支持的客户端	Windows NT 4.0 [桌面应用 | UWP 应用]
 // 最低受支持的服务器	Windows NT 4.0 [桌面应用 | UWP 应用]
-__DEFINE_THUNK(
+__DEFINE_THUNK__WITH_ALTER_API_PREFIX(
 kernel32,
 32,
 HANDLE,
 WINAPI,
+K32_,
 CreateNamedPipeW,
     _In_ LPCWSTR _szPipeName,
     _In_ DWORD _uOpenMode,
@@ -667,11 +668,12 @@ CreateNamedPipeW,
 
 // 最低受支持的客户端	Windows NT 4.0 [桌面应用 | UWP 应用]
 // 最低受支持的服务器	Windows NT 4.0 [桌面应用 | UWP 应用]
-__DEFINE_THUNK(
+__DEFINE_THUNK__WITH_ALTER_API_PREFIX(
 kernel32,
 32,
 HANDLE,
 WINAPI,
+K32_,
 CreateNamedPipeA,
     _In_ LPCSTR _szPipeName,
     _In_ DWORD _uOpenMode,
