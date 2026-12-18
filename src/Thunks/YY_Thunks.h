@@ -480,6 +480,60 @@ static void* __fastcall try_get_function(
         {
             new_fp = nullptr;
         }
+        else
+        {
+            // 宿主系统 DLL 将 KernelEx 转发改为 .kexjmp 节跳板后，命中该节即视为指向自身回环
+            PVOID pTargetBase = nullptr;
+            if (_ProcInfo.pfnGetModule)
+            {
+                if (auto pMod = (PIMAGE_DOS_HEADER)_ProcInfo.pfnGetModule())
+                {
+                    if (pMod->e_magic == IMAGE_DOS_SIGNATURE)
+                    {
+                        auto pModNt = (PIMAGE_NT_HEADERS)((PBYTE)pMod + pMod->e_lfanew);
+                        if (pModNt->Signature == IMAGE_NT_SIGNATURE &&
+                            (ULONG_PTR)new_fp >= (ULONG_PTR)pMod &&
+                            (ULONG_PTR)new_fp < (ULONG_PTR)pMod + pModNt->OptionalHeader.SizeOfImage)
+                        {
+                            pTargetBase = pMod;
+                        }
+                    }
+                }
+            }
+#if defined(__USING_NTDLL_LIB)
+            if (!pTargetBase)
+            {
+                ::RtlPcToFileHeader(new_fp, &pTargetBase);
+            }
+#endif
+            if (pTargetBase)
+            {
+                auto pTargetDos = (PIMAGE_DOS_HEADER)pTargetBase;
+                if (pTargetDos->e_magic == IMAGE_DOS_SIGNATURE)
+                {
+                    auto pTargetNt = (PIMAGE_NT_HEADERS)((PBYTE)pTargetBase + pTargetDos->e_lfanew);
+                    if (pTargetNt->Signature == IMAGE_NT_SIGNATURE)
+                    {
+                        const ULONG_PTR uRva = (ULONG_PTR)new_fp - (ULONG_PTR)pTargetBase;
+                        auto pSec = IMAGE_FIRST_SECTION(pTargetNt);
+                        for (WORD i = 0; i < pTargetNt->FileHeader.NumberOfSections; ++i, ++pSec)
+                        {
+                            if (pSec->Name[0] == '.' && pSec->Name[1] == 'k' && pSec->Name[2] == 'e' &&
+                                pSec->Name[3] == 'x' && pSec->Name[4] == 'j' && pSec->Name[5] == 'm' &&
+                                pSec->Name[6] == 'p' && pSec->Name[7] == '\0')
+                            {
+                                const ULONG_PTR uSize = pSec->Misc.VirtualSize ? pSec->Misc.VirtualSize : pSec->SizeOfRawData;
+                                if (uRva >= pSec->VirtualAddress && uRva < pSec->VirtualAddress + uSize)
+                                {
+                                    new_fp = nullptr;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     if (!new_fp)
     {
