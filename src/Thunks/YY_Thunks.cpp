@@ -269,10 +269,16 @@ RtlCutoverTimeToSystemTime(
 #include <HookThunk.h>
 
 //展开函数的所有的 声明 以及 try_get_ 函数
+#if defined(_M_IX86)
+#define __YY_THUNK_EXPORT(_FUNCTION, _SIZE) __pragma(comment(linker, "/export:" #_FUNCTION "=_" #_FUNCTION "@" #_SIZE))
+#else
+#define __YY_THUNK_EXPORT(_FUNCTION, _SIZE) __pragma(comment(linker, "/export:" #_FUNCTION))
+#endif
+
 #define __DEFINE_THUNK_EXTERN_PREFIX(_PREFIX, _MODULE, _SIZE, _RETURN_, _CONVENTION_, _FUNCTION, ...)                      \
     __APPLY_UNIT_TEST_BOOL(_FUNCTION);                                                                                     \
     EXTERN_C _RETURN_ _CONVENTION_ _CRT_CONCATENATE_(_PREFIX, _FUNCTION)(__VA_ARGS__);                                     \
-    __pragma(comment(linker, "/export:"#_FUNCTION"=_"#_FUNCTION"@"#_SIZE))                                                 \
+    __YY_THUNK_EXPORT(_FUNCTION, _SIZE)                                                     \
     static decltype(_CRT_CONCATENATE_(_PREFIX, _FUNCTION))* __cdecl _CRT_CONCATENATE(try_get_, _FUNCTION)() noexcept;      \
     __if_not_exists(_CRT_CONCATENATE(try_get_, _FUNCTION))
 

@@ -2,6 +2,52 @@
 
 namespace YY::Thunks::internal
 {
+#if YY_Thunks_Target < __WindowsNT6
+    static SYSTEM_PROCESS_INFORMATION* __fastcall GetCurrentProcessInfo(StringBuffer<char>& _szBuffer)
+    {
+#if !defined(__USING_NTDLL_LIB)
+        const auto NtQuerySystemInformation = try_get_NtQuerySystemInformation();
+        if (!NtQuerySystemInformation)
+            return nullptr;
+#endif
+
+        auto _cbBuffer = max(4096, _szBuffer.uBufferLength);
+        ULONG _cbRet = 0;
+        for (;;)
+        {
+            auto _pBuffer = _szBuffer.GetBuffer(_cbBuffer);
+            if (!_pBuffer)
+                return nullptr;
+
+            LONG _Status = NtQuerySystemInformation(SystemProcessInformation, _pBuffer, _cbBuffer, &_cbRet);
+            if (_Status >= 0)
+                break;
+
+            if (STATUS_INFO_LENGTH_MISMATCH != _Status)
+                return nullptr;
+
+            _cbBuffer = _cbRet;
+        }
+
+        const auto _uCurrentProcessId = GetCurrentProcessId();
+        auto _pInfo = (SYSTEM_PROCESS_INFORMATION*)_szBuffer.GetBuffer(0);
+        for (;;)
+        {
+            if (static_cast<DWORD>(reinterpret_cast<UINT_PTR>(_pInfo->ProcessId)) == _uCurrentProcessId)
+                return _pInfo;
+
+            if (_pInfo->NextEntryDelta == 0)
+                break;
+
+            _pInfo = reinterpret_cast<SYSTEM_PROCESS_INFORMATION*>(reinterpret_cast<char*>(_pInfo) + _pInfo->NextEntryDelta);
+        }
+
+        return nullptr;
+    }
+
+#endif
+
+#if !defined(__YY_NTDLL_NO_CRT_STARTUP)
     extern "C" BOOL WINAPI _DllMainCRTStartup(
         HINSTANCE const instance,
         DWORD     const reason,
@@ -187,48 +233,6 @@ namespace YY::Thunks::internal
 
         return uMaxTlsIndex;
         
-    }
-
-    static SYSTEM_PROCESS_INFORMATION* __fastcall GetCurrentProcessInfo(StringBuffer<char>& _szBuffer)
-    {
-#if !defined(__USING_NTDLL_LIB)
-        const auto NtQuerySystemInformation = try_get_NtQuerySystemInformation();
-        if (!NtQuerySystemInformation)
-            return nullptr;
-#endif
-
-        auto _cbBuffer = max(4096, _szBuffer.uBufferLength);
-        ULONG _cbRet = 0;
-        for (;;)
-        {
-            auto _pBuffer = _szBuffer.GetBuffer(_cbBuffer);
-            if (!_pBuffer)
-                return nullptr;
-
-            LONG _Status = NtQuerySystemInformation(SystemProcessInformation, _pBuffer, _cbBuffer, &_cbRet);
-            if (_Status >= 0)
-                break;
-
-            if (STATUS_INFO_LENGTH_MISMATCH != _Status)
-                return nullptr;
-
-            _cbBuffer = _cbRet;
-        }
-
-        const auto _uCurrentProcessId = GetCurrentProcessId();
-        auto _pInfo = (SYSTEM_PROCESS_INFORMATION*)_szBuffer.GetBuffer(0);
-        for (;;)
-        {
-            if (static_cast<DWORD>(reinterpret_cast<UINT_PTR>(_pInfo->ProcessId)) == _uCurrentProcessId)
-                return _pInfo;
-
-            if (_pInfo->NextEntryDelta == 0)
-                break;
-
-            _pInfo = reinterpret_cast<SYSTEM_PROCESS_INFORMATION*>(reinterpret_cast<char*>(_pInfo) + _pInfo->NextEntryDelta);
-        }
-
-        return nullptr;
     }
 
     static bool __fastcall AllocTlsData(TEB* _pTeb = nullptr) noexcept
@@ -578,5 +582,6 @@ namespace YY::Thunks::internal
             break;
         }
     }
+#endif // !defined(__YY_NTDLL_NO_CRT_STARTUP)
 }
 #endif
